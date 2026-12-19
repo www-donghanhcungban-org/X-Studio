@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .website import WebsitePlan, WebsiteRequest, save_json
+from .website_vieneu import VOICE, digest, local_speech, receipt
 
 
 def clock(seconds: float, separator: str = ',') -> str:
@@ -86,6 +87,8 @@ async def voice_audio(text: str, voice: str, path: Path) -> list[dict]:
 
 
 def speech(text: str, voice: str, source: Path) -> tuple[Path, float, list[dict]]:
+    if voice == VOICE:
+        return local_speech(text, source, lambda path: float(probe(path)['format']['duration']))
     key = hashlib.sha256((voice + '\n' + text).encode()).hexdigest()[:24]
     audio = source / (key + '.mp3'); timing = source / (key + '.json')
     if not audio.exists() or not timing.exists():
@@ -106,19 +109,36 @@ def speech(text: str, voice: str, source: Path) -> tuple[Path, float, list[dict]
 
 
 def timed_captions(words: list[dict], offset: float, pace: float) -> list[dict]:
-    cues = []; group: list[dict] = []
+    cues: list[dict] = []
+    group: list[dict] = []
+
+    def emit_group() -> None:
+        chunks = caption_chunks(' '.join(word['text'] for word in group))
+        start = offset + group[0]['start'] / pace
+        spoken_end = offset + (group[-1]['start'] + group[-1]['duration']) / pace
+        # A single provider boundary can still fill multiple pages. Fit all pages
+        # into its speech interval, weighting by text length when splitting.
+        weight = sum(len(chunk) for chunk in chunks)
+        consumed = 0
+        for i, chunk in enumerate(chunks):
+            cue_start = start + (spoken_end - start) * consumed / weight
+            consumed += len(chunk)
+            cue_end = start + (spoken_end - start) * consumed / weight
+            cues.append({'start': cue_start, 'end': cue_end + (.12 if i == len(chunks) - 1 else 0), 'text': chunk})
+
     for word in words:
         candidate = ' '.join(w['text'] for w in [*group, word])
-        if group and (len(candidate) > 72 or (group[-1]['text'].endswith(('.', '!', '?')) and len(candidate) > 35)):
-            cues.append({'start': offset + group[0]['start'] / pace,
-                         'end': offset + (group[-1]['start'] + group[-1]['duration']) / pace + .12,
-                         'text': caption_chunks(' '.join(w['text'] for w in group))[0]}); group = []
+        if group and (len(candidate) > 72 or len(caption_chunks(candidate)) > 1
+                      or (group[-1]['text'].endswith(('.', '!', '?')) and len(candidate) > 35)):
+            emit_group()
+            group = []
         group.append(word)
     if group:
-        cues.append({'start': offset + group[0]['start'] / pace,
-                     'end': offset + (group[-1]['start'] + group[-1]['duration']) / pace + .12,
-                     'text': caption_chunks(' '.join(w['text'] for w in group))[0]})
-    for current, following in pairwise(cues): current['end'] = min(current['end'], following['start'] - .025)
+        emit_group()
+    for current, following in pairwise(cues):
+        # Do not make a short cue run backwards by subtracting the full gap.
+        gap = min(.025, (following['start'] - current['start']) / 2)
+        current['end'] = min(current['end'], following['start'] - gap)
     return cues
 
 
@@ -225,7 +245,8 @@ def render_video(request: WebsiteRequest, plan: WebsitePlan, pages: list[dict], 
         png = cache / f'card-{i}.png'; segment = cache / f'segment-{i}.mp4'
         signature = hashlib.sha256(json.dumps(['website-card-v1', plan.title, i, len(plan.scenes), page['url'],
                         scene.model_dump(), request.voice, request.quality, duration, pace,
-                        hashlib.sha256((source / page['image']).read_bytes()).hexdigest()], sort_keys=True).encode()).hexdigest()
+                        hashlib.sha256((source / page['image']).read_bytes()).hexdigest(),
+                        *([digest(voice[0])] if request.voice == VOICE else [])], sort_keys=True).encode()).hexdigest()
         marker = cache / f'segment-{i}.json'
         valid = segment.exists() and marker.exists() and json.loads(marker.read_text()) == signature
         if not valid:
@@ -263,6 +284,8 @@ def render_video(request: WebsiteRequest, plan: WebsitePlan, pages: list[dict], 
     report = verify_video(stage, request, ffmpeg)
     report.update(voice=request.voice, speech_pace=pace, caption_cues=len(cues), source_pages=len(pages),
                   requested_duration_s=request.duration_s)
+    if request.voice == VOICE:
+        report['voice_provenance'] = receipt(voices)
     stage.replace(root / (kind + '.mp4'))
     shutil.copyfile(srt, root / (kind + '.srt'))
     run([ffmpeg, '-hide_banner', '-loglevel', 'error', '-y', '-threads', '2', '-ss', '1', '-i', str(root / (kind + '.mp4')),

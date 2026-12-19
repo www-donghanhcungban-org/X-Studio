@@ -64,11 +64,34 @@ uv run playwright install chromium
 uv run python -m studio.console --db studio.sqlite --port 8765
 ```
 
-Luồng này dùng backend `codex` hoặc `claude-code` đã đăng nhập trong `llm.yaml` để viết kịch bản; Edge TTS tạo giọng và mốc phụ đề thật. Cả CLI, Edge TTS và website cần Internet. Không cần API key mới. Cấu hình media của luồng dự án thường vẫn dùng các provider hiện có.
+Luồng này dùng backend `codex` hoặc `claude-code` đã đăng nhập trong `llm.yaml` để viết kịch bản; Edge TTS mặc định tạo giọng và mốc phụ đề thật. CLI và website cần Internet; giọng VieNeu cục bộ bên dưới không dùng dịch vụ TTS qua mạng. Không cần API key mới. Cấu hình media của luồng dự án thường vẫn dùng các provider hiện có.
 
 Có thể đặt `STUDIO_WEBSITE_CHROMIUM` (đường dẫn executable Chromium), `STUDIO_WEBSITE_FFMPEG`, `STUDIO_WEBSITE_FFPROBE` và `STUDIO_WEBSITE_FONT` (file font Unicode `.ttf`) nếu các công cụ không ở vị trí mặc định. Trên WSL, thư mục C được ánh xạ `/mnt/c`; trên Windows dùng trực tiếp ổ C. Font Segoe UI lấy từ Windows khi có; Linux dùng DejaVu Sans hoặc font bạn cấu hình.
 
 Video hướng dẫn dựa trên những trang công khai, điều hướng và nội dung đã quan sát; không tự đăng nhập hay thực hiện thanh toán/gửi bài. Trang có CAPTCHA, nội dung cần POST hoặc phần chỉ dành cho thành viên có thể không truy cập được. Nút dừng xử lý ở checkpoint sau bước đang chạy. Video chỉ xuất cục bộ; việc đăng công khai vẫn qua gate của xưởng. Chi tiết: [ADR-0015](docs/adr/0015-website-to-local-video.md).
+
+### Tùy chọn giọng Ngọc Huyền cục bộ cho Website → Video
+
+Hoài My (Edge TTS) vẫn là mặc định. Chọn **Ngọc Huyền · VieNeu cục bộ** để dùng preset đi kèm VieNeu-TTS v3 Turbo đã ghim, không dùng mẫu giọng ngoài. Người vận hành cấu hình ba đường dẫn tuyệt đối và một mã SHA-256 khi khởi động xưởng:
+
+- `STUDIO_WEBSITE_VIENEU_PYTHON`: Python trong runtime VieNeu/Whisper riêng ([danh sách phiên bản đã kiểm](docs/rights/vieneu-runtime-lock.txt)).
+- `STUDIO_WEBSITE_VIENEU_ARTIFACTS`: manifest runtime chỉ định `model_revision`, `backbone`, `hf_home` và `files` (đường dẫn tuyệt đối + SHA-256 của từng tài sản model/codec/preset thực sự dùng). Chuẩn bị từ gói đã kiểm, không lập checksum từ tài sản chưa rõ nguồn.
+- `STUDIO_WEBSITE_VIENEU_ASR_CACHE`: thư mục model Whisper đã chuẩn bị sẵn (`small` và `large-v3-turbo`). Tùy chọn này cần chạy X-Studio từ checkout để dùng wrapper `scripts/vieneu-speech.py`.
+
+- `STUDIO_WEBSITE_VIENEU_MANIFEST_SHA256`: SHA-256 của chính manifest đã được người vận hành duyệt. Đây không phải SHA revision model và không tự tin cậy manifest vừa bị sửa.
+
+Mẫu hình dạng manifest (thêm tất cả tệp model, codec và preset thực tế; chuỗi dưới đây không phải cấu hình chạy được):
+
+```json
+{
+  "model_revision": "61b85e3d937fbbacb387714180e8182823512523",
+  "backbone": "/model/vieneu-v3-turbo",
+  "hf_home": "/model/hf-cache",
+  "files": [{"path": "/model/vieneu-v3-turbo/onnx_update/model.onnx", "sha256": "<SHA-256 đã kiểm>"}]
+}
+```
+
+TTS và ASR này không tải model trong lúc chạy. Website công khai và CLI viết kịch bản vẫn cần kết nối riêng như luồng mặc định. Thiếu cấu hình, sai checksum hoặc ASR không khớp thì dừng tác vụ, không chuyển âm thầm sang Edge. Báo cáo export giữ model/preset, nguồn, giấy phép và biên nhận của từng đoạn audio. [Hồ sơ quyền giọng](docs/rights/vieneu-commercial-voice-evidence.json) dựa trên xác nhận của tác giả, không phải kiểm toán corpus độc lập hay quyền đăng video.
 
 ## Những gì đã được nâng cấp
 
@@ -144,8 +167,8 @@ CI Linux cài FFmpeg/font, khóa phiên bản GitHub Actions và chạy cùng l�
 - `src/studio/web/`: HTML/CSS/JavaScript native, đóng gói cùng Python.
 - `agents/`, `skills/`, `topics/`: 14 vai, 24 skill và schema sự kiện; giữ prompt hiện có.
 - `gateway/`, `xagents-core/`: thành viên uv workspace có test/coverage riêng.
-- `tests/`: pytest 1253 ca / 71 file.
-- Test: 1253 ca pytest của studio; xem báo cáo xác minh cho kết quả thực tế.
+- `tests/`: pytest 1301 ca / 72 file.
+- Test: 1301 ca pytest của studio; xem báo cáo xác minh cho kết quả thực tế.
 - `docs/adr/`: ADR 0001–0025; [ADR-0010](docs/adr/0010-production-factory.md) giải thích kiến trúc factory, [ADR-0013](docs/adr/0013-film-animation-scene-generation.md) bổ sung phim/hoạt hình, [ADR-0025](docs/adr/0025-durable-youtube-upload-reconciliation.md) phục hồi upload YouTube. Số 0021–0024 dành cho PR20, chưa nhập vào nhánh này.
 
 Giấy phép: [Apache-2.0](LICENSE), cùng giấy phép với repo nguồn [`X-Agents`](https://github.com/www-donghanhcungban-org/X-Agents) mà `xagents-core/` và `gateway/` được vendor về.
