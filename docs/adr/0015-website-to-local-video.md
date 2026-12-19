@@ -14,6 +14,12 @@ Giọng đọc Edge TTS trả audio và WordBoundary thật. Cache audio theo gi
 
 FFmpeg dựng từng cảnh với giới hạn luồng, cache theo kịch bản/ảnh/giọng/thời lượng, ghép và cân bằng loudness; H.264 yuv420p 30 fps, BT.709, AAC stereo 48 kHz, faststart. Bản MP4 staging chỉ thay bản cuối sau kiểm codec/kích thước/fps/thời lượng và giải mã toàn bộ. Nguồn, kịch bản, SRT, poster và báo cáo SHA-256 nằm trong thư mục riêng của job trên ổ C. Media HTTP chỉ mở định danh artifact đã đăng ký và kiểm path containment; không nhận đường dẫn từ URL.
 
+## Phụ đề theo mốc và giọng cục bộ (thử nghiệm 2026-12-19)
+
+Cue giữ đủ chữ từ mọi mốc nguồn. Nhóm còn đủ chỗ nếu vừa hai dòng; nếu một mốc đơn quá dài, chia số chữ theo khoảng phát của chính mốc đó thay vì bỏ phần sau. Các mốc chia theo chữ là ước lượng biên trong khoảng phát, không phải phép đo thêm vị trí từng ký tự. Giữ hành vi kiểm và giải mã MP4 hiện có.
+
+VieNeu-TTS, nếu được chủ máy cấu hình và người dùng chọn, chỉ thay khâu tạo tiếng. Không đổi browser, nguồn kịch bản hoặc gate xuất bản. Model và ASR cục bộ dùng preset đã kiểm, không tải trong job; sai preset, thiếu file, hoặc không xác minh lời/mốc thì dừng rõ lý do, không chuyển sang Edge. Giọng mặc định vẫn là Edge. Cache riêng theo nội dung và cấu hình VieNeu; segment chỉ tái dùng đúng audio. Bản kiểm kỹ thuật với dữ liệu giả không xác nhận chất giọng hay cấp phép đăng.
+
 ## Khôi phục và giới hạn
 
 Tác vụ đang chạy khi app dừng chuyển lại `queued` ở lần khởi động sau. Dừng do người dùng giữ `cancelled`; tiếp tục giữ tư liệu/cache. Cache ảnh có phiên bản capture, cache kịch bản có fingerprint bằng chứng/yêu cầu để tránh dùng kịch bản cũ sau khi chụp lại. Nút dừng có hiệu lực ở checkpoint sau bước hiện tại; gọi CLI/FFmpeg có timeout. Tạm dừng xưởng ngăn bắt đầu job tiếp theo.

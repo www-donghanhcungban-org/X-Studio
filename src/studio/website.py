@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .llm import ModelClient, load_config, make_client, strip_code_fence
+from .website_vieneu import VOICE, profile
 
 C_MOUNT = Path('/mnt/c')
 TERMINAL = {'completed', 'failed', 'cancelled'}
@@ -44,7 +45,7 @@ class WebsiteRequest(BaseModel):
     mode: Literal['intro', 'tutorial', 'both'] = 'intro'
     duration_s: int = Field(default=60, ge=20, le=300, strict=True)
     quality: Literal['1080p', '4k'] = '1080p'
-    voice: Literal['vi-VN-HoaiMyNeural', 'vi-VN-NamMinhNeural'] = 'vi-VN-HoaiMyNeural'
+    voice: Literal['vi-VN-HoaiMyNeural', 'vi-VN-NamMinhNeural', 'vieneu-ngoc-huyen'] = 'vi-VN-HoaiMyNeural'
     output_dir: str = Field(default='C:\\Videos\\X-Studio', max_length=240)
     focus: str = Field(default='', max_length=1000)
 
@@ -234,6 +235,9 @@ class WebsiteJobs:
         from .website_render import NarrationFitError, render_video
         try:
             row = self.store.get(id); request = WebsiteRequest.model_validate(row['request'])
+            self.checkpoint(id)
+            if request.voice == VOICE:
+                profile()
             root = Path(row['directory']); root.mkdir(parents=True, exist_ok=True)
             source = root / 'source'; source.mkdir(exist_ok=True)
             self.checkpoint(id)

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .website import WebsitePlan, WebsiteRequest, save_json
+from .website_vieneu import VOICE, digest, local_speech, receipt
 
 
 def clock(seconds: float, separator: str = ',') -> str:
@@ -86,6 +87,8 @@ async def voice_audio(text: str, voice: str, path: Path) -> list[dict]:
 
 
 def speech(text: str, voice: str, source: Path) -> tuple[Path, float, list[dict]]:
+    if voice == VOICE:
+        return local_speech(text, source, lambda path: float(probe(path)['format']['duration']))
     key = hashlib.sha256((voice + '\n' + text).encode()).hexdigest()[:24]
     audio = source / (key + '.mp3'); timing = source / (key + '.json')
     if not audio.exists() or not timing.exists():
@@ -242,7 +245,8 @@ def render_video(request: WebsiteRequest, plan: WebsitePlan, pages: list[dict], 
         png = cache / f'card-{i}.png'; segment = cache / f'segment-{i}.mp4'
         signature = hashlib.sha256(json.dumps(['website-card-v1', plan.title, i, len(plan.scenes), page['url'],
                         scene.model_dump(), request.voice, request.quality, duration, pace,
-                        hashlib.sha256((source / page['image']).read_bytes()).hexdigest()], sort_keys=True).encode()).hexdigest()
+                        hashlib.sha256((source / page['image']).read_bytes()).hexdigest(),
+                        *([digest(voice[0])] if request.voice == VOICE else [])], sort_keys=True).encode()).hexdigest()
         marker = cache / f'segment-{i}.json'
         valid = segment.exists() and marker.exists() and json.loads(marker.read_text()) == signature
         if not valid:
@@ -280,6 +284,8 @@ def render_video(request: WebsiteRequest, plan: WebsitePlan, pages: list[dict], 
     report = verify_video(stage, request, ffmpeg)
     report.update(voice=request.voice, speech_pace=pace, caption_cues=len(cues), source_pages=len(pages),
                   requested_duration_s=request.duration_s)
+    if request.voice == VOICE:
+        report['voice_provenance'] = receipt(voices)
     stage.replace(root / (kind + '.mp4'))
     shutil.copyfile(srt, root / (kind + '.srt'))
     run([ffmpeg, '-hide_banner', '-loglevel', 'error', '-y', '-threads', '2', '-ss', '1', '-i', str(root / (kind + '.mp4')),
