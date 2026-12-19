@@ -11,7 +11,7 @@ Ngày: 2026-12-19. Phạm vi: video giới thiệu, hướng dẫn và bài họ
 
 ## Đợt 1: Phụ đề và giọng Việt
 
-- [ ] Sửa bộ chia cue Website → Video: không bỏ phần sau khi nhóm từ vượt hai dòng; giữ đầy đủ thứ tự, mốc dương, không chồng, độ rộng theo preset. TDD với nhóm ba định danh dài dù chưa quá 72 ký tự, câu Việt–Anh, số, từ rất dài và mốc sát nhau.
+- [x] Sửa bộ chia cue Website → Video: không bỏ phần sau khi nhóm từ vượt hai dòng; giữ đầy đủ thứ tự, mốc dương, không chồng, độ rộng theo preset. TDD với nhóm ba định danh dài dù chưa quá 72 ký tự, câu Việt–Anh, số, từ rất dài và mốc sát nhau. Hai ca hồi quy tái hiện mất chữ trước khi sửa; 57 test website đạt sau sửa.
 - [ ] Thử VieNeu-TTS v3 Turbo, preset Ngọc Huyền qua worker cục bộ, cấu hình chỉ chủ máy đặt; Edge vẫn mặc định. Không truyền đường dẫn thực thi/cấu hình từ yêu cầu công khai, không tải model khi job chạy; ghim SDK, weights và preset; giữ hồ sơ quyền và chỉ dùng giọng dựng sẵn. [Model card](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo/blob/main/README.md).
 - [ ] Cùng một lời và âm lượng: nghe mù Edge/VieNeu trên 3 mẫu (Việt, Việt–Anh, số/thuật ngữ); nghe trên điện thoại với ít nhất 5 người cho pilot; báo kết quả thô. Không đổi mặc định nếu có lỗi từ trọng yếu hoặc không thắng về khả năng nghe hiểu. Kiểm riêng mốc phụ đề từ audio thật, không ghi ASR/ước lượng thành mốc đã xác minh.
 

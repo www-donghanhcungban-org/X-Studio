@@ -285,6 +285,25 @@ def test_caption_files_have_safe_ass_text_and_actual_word_timing(tmp_path):
     with pytest.raises(ValueError): fit_slots([10]*3,100)
 
 
+@pytest.mark.parametrize('texts', [
+    ['SafeAreaTitleBinding', 'ProductionSceneManifestV2', 'WebTutorialScreenshot'],
+    ['x' * 170],
+])
+def test_timed_website_captions_preserve_every_word_boundary_character(texts):
+    from studio.website_render import timed_captions
+
+    words = [{'text': text, 'start': i * .5, 'duration': .4} for i, text in enumerate(texts)]
+    cues = timed_captions(words, offset=.4, pace=1.1)
+
+    assert len(cues) > 1
+    assert ''.join(''.join(cue['text'].split()) for cue in cues) == ''.join(texts)
+    assert cues[0]['start'] == .4
+    assert all(cue['start'] < cue['end'] for cue in cues)
+    assert all(cue['end'] <= following['start'] for cue, following in pairwise(cues))
+    assert all(len(cue['text'].splitlines()) <= 2 for cue in cues)
+    assert all(len(line) <= 42 for cue in cues for line in cue['text'].splitlines())
+
+
 def test_speech_stages_audio_and_preserves_cache_on_failure(tmp_path, monkeypatch):
     from studio.website_render import speech, voice_audio
     class Voice:
