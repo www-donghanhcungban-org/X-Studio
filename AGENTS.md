@@ -33,3 +33,10 @@ Chi tiết đầy đủ ở `CLAUDE.md` (bắt buộc đọc). Tệp này là b�
 ## Đọc thêm
 
 `ARCHITECTURE.md`, `CODEMAP.md`, `TRAPS.md`, `docs/adr/` (0001–0020), `gates/checklists.md`.
+
+## Công cụ quy trình X-Templates (từ v3.48.0)
+- Thư viện yêu cầu và công cụ ở `.xtemplates/`; gọi bằng `python3 .xtemplates/scripts/xt.py` (cần CPython 3.13 trở lên trên PATH). Lệnh kiểm thật của dự án khai ở `xt.yaml`.
+- Hàng rào là `.claude/settings.json` và các hook trong `.claude/hooks/`; bị chặn là kết luận, không tìm cách khác cho cùng hiệu ứng. Cổng `gate-fast` chạy trước mỗi commit.
+- Chính sách `safe`: người merge mọi PR (`merge_autonomy: L1`, `merge_actor: human`). PR mở ở dạng nháp.
+- Bắt đầu việc lớn: `/blueprint` để chọn yêu cầu theo hồ sơ, `/autopilot` để chạy theo kế hoạch, `/gate` trước khi mở PR.
+- Luật riêng của dự án trong file này thắng khi khác với mặc định của khung.

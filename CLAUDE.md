@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # X-Studio — hướng dẫn làm việc tại repo này
 
 Package `studio` (tên phân phối `video-creators`). Phòng ban video YouTube: 14 agent, 24 skill, 19 topic, 4 human
